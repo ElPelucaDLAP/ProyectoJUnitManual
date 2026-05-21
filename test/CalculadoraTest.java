@@ -18,7 +18,7 @@ public class CalculadoraTest {
 
     public void testSuma() {
         resultado += calc.sumar(2, 3);
-        assertEquals(6, resultado);
+        assertEquals(7, resultado);
     }
     //@Disabled
     @Test

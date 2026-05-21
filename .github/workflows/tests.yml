@@ -1,0 +1,50 @@
+# Nombre del flujo de trabajo que se verá en la pestaña "Actions" de GitHub
+name: Java CI (Automatización Total)
+
+# Disparadores: Cuándo se va a activar este robot automáticamente
+on:
+  push:
+    branches: [ "main" ]          # Se activa cada vez que alguien sube cambios (push) a 'main'
+  pull_request:
+    branches: [ "main" ]    # Se activa si alguien quiere fusionar código hacia 'main'
+
+# El trabajo o secuencia de pasos que va a ejecutar el servidor de GitHub
+jobs:
+  run-tests:
+    runs-on: ubuntu-latest       # Le pedimos a GitHub una computadora virtual con Linux Ubuntu limpio
+
+    steps:
+      # PASO 1: Traer los archivos del alumno al servidor
+      - name: 1. Descargar código del alumno
+        uses: actions/checkout@v4  # Clona el repositorio dentro de la máquina virtual de GitHub
+
+      # PASO 2: Instalar el entorno de ejecución de Java
+      - name: 2. Instalar Java 17
+        uses: actions/setup-java@v4
+        with:
+          java-version: '17'       # Versión de Java (coincide con la que se usa en clase)
+          distribution: 'temurin'  # Distribución estable y gratuita de Eclipse Java
+
+      # PASO 3: Descargar las librerías necesarias de internet sin ensuciar el repositorio local
+      - name: 3. Descargar JUnit Standalone dinámicamente
+        run: |
+          # curl descarga el motor oficial de JUnit desde la web y lo guarda como un archivo .jar local en el servidor
+          curl -L -o junit-platform-console-standalone.jar https://repo1.maven.org/maven2/org/junit/platform/junit-platform-console-standalone/1.10.0/junit-platform-console-standalone-1.10.0.jar
+
+      # PASO 4: Compilar todas las clases de Java
+      - name: 4. Compilar todo el proyecto (.java)
+        run: |
+          mkdir -p bin             # Crea una carpeta temporal 'bin' en el servidor para los archivos compilados (.class)
+          
+          # EXPLICACIÓN DEL COMANDO JAVAC COMPLEJO:
+          # -d bin => Guarda los archivos compilados en la carpeta bin
+          # -cp => Usa el JAR de JUnit que descargamos en el paso anterior como librería de apoyo
+          # $(find . -name "*.java" ! -path "./bin/*") => Busca de forma inteligente CUALQUIER archivo .java 
+          # en todo el proyecto, ignorando la carpeta bin para no re-compilar lo que ya se hizo.
+          javac -d bin -cp "junit-platform-console-standalone.jar" $(find . -name "*.java" ! -path "./bin/*")
+
+      # PASO 5: Escanear el proyecto y correr los tests matemáticos
+      - name: 5. Ejecutar Pruebas de JUnit
+        run: |
+          # Ejecuta el motor de JUnit indicándole que busque las clases en 'bin' y escanee todo en busca de etiquetas @Test
+          java -jar junit-platform-console-standalone.jar --class-path bin --scan-class-path
